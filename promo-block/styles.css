@@ -1,0 +1,238 @@
+:root {
+  --red: #ff2d4f;
+  --red-soft: #ff4d6d;
+  --ink: #0f1115;
+  --bg: #ffffff;
+
+  /* Размеры зоны результатов задаём переменными, чтобы держать
+     одинаковую высоту для обоих форматов и не ловить скачки верстки. */
+  --results-h: 320px;
+  --h-card-w: 248px;   /* горизонтальная обложка 16:9 */
+  --v-card-w: 168px;   /* вертикальный Shorts 9:16   */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.stage {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* Неоновые лучи на фоне */
+.beams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Неоновое свечение + скруглённые концы для «лучей» */
+.beam-lines {
+  filter: drop-shadow(0 0 5px rgba(255, 45, 79, .85))
+          drop-shadow(0 0 12px rgba(255, 45, 79, .45));
+}
+.beam-lines path {
+  stroke-linecap: round;
+}
+
+.promo {
+  position: relative;
+  width: min(760px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ---------- Огненная вспышка ---------- */
+.flame {
+  position: absolute;
+  top: 232px;                 /* примерно под кнопкой, у верха зоны результатов */
+  left: 50%;
+  width: 480px;
+  height: 340px;
+  margin-left: -240px;        /* центрирование без transform (его занимает GSAP) */
+  z-index: 0;                 /* позади обложек (z=2) и строки (z=3) */
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 18px rgba(255, 45, 79, .55));
+}
+.flame__svg,
+.flame__lottie { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flame__svg { display: block; }
+/* Lottie-вспышка в исходнике летит вверх — переворачиваем, чтобы била
+   вниз из-под кнопки к обложкам. */
+.flame__lottie { display: none; transform: scaleY(-1); }
+/* Когда Lottie загрузился — показываем его, прячем SVG-запаску */
+.flame.has-lottie .flame__svg { display: none; }
+.flame.has-lottie .flame__lottie { display: block; }
+/* У Lottie свой огонь — внешнее свечение не нужно (даёт «ореол-кольцо») */
+.flame.has-lottie { filter: none; }
+
+/* ---------- Аватар ---------- */
+.avatar-wrap {
+  height: 150px;
+  display: grid;
+  place-items: center;
+}
+.avatar {
+  width: 132px;
+  height: 132px;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .35);
+  will-change: transform, opacity;
+  background: #ddd;
+}
+.avatar svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- Адресная строка ---------- */
+.urlbar {
+  position: relative;
+  z-index: 3;
+  margin-top: 30px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 9px 9px 12px;
+  border-radius: 999px;
+  background: #ececec;
+}
+.urlbar__thumb {
+  width: 64px;
+  height: 40px;
+  border-radius: 8px;
+  flex: none;
+  background: #ececec padding-box;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08);
+  position: relative;
+  overflow: hidden;
+}
+.urlbar__text {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  color: #1a1a1a;
+  white-space: nowrap;
+  padding-right: 8px;
+}
+
+/* ---------- Кнопка ---------- */
+.cta {
+  position: relative;
+  border: none;
+  cursor: pointer;
+  padding: 16px 30px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff3a5c, var(--red));
+  color: #fff;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  isolation: isolate;
+  will-change: transform;
+  box-shadow: 0 10px 26px -10px rgba(255, 45, 79, .8);
+}
+.cta__glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  z-index: -1;
+  background: radial-gradient(60% 120% at 50% 50%, rgba(255,77,109,.9), transparent 70%);
+  opacity: 0;
+  filter: blur(10px);
+}
+
+/* ---------- Зона результатов ---------- */
+.results {
+  position: relative;
+  z-index: 2;
+  margin-top: 34px;
+  height: var(--results-h);     /* фикс. высота → нет реflow при смене формата */
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+/* Карточка-обложка */
+.thumb {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  flex: none;
+  opacity: 0;                    /* стартовое состояние для stagger-анимации */
+  will-change: transform, opacity, filter;
+  box-shadow:
+    0 16px 30px -16px rgba(0,0,0,.45),
+    0 0 0 1px rgba(255,255,255,.04) inset;
+}
+.results[data-type='horizontal'] .thumb {
+  width: var(--h-card-w);
+  aspect-ratio: 16 / 9;
+}
+.results[data-type='vertical'] .thumb {
+  width: var(--v-card-w);
+  aspect-ratio: 9 / 16;
+}
+.thumb svg { display: block; width: 100%; height: 100%; }
+
+/* Неоновая «обводка» свечения, пульсирует при вылете */
+.thumb__halo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(255, 45, 79, 0);
+}
+
+/* ---------- Курсор-рука ---------- */
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.25));
+  opacity: 0;
+  will-change: transform;
+}
+/* Кольцо-«пульс» вокруг руки в момент клика */
+.cursor::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--red);
+  transform: scale(0);
+  opacity: 0;
+}
+.cursor.is-clicking::before {
+  animation: ring 0.5s ease-out;
+}
+@keyframes ring {
+  0%   { transform: scale(0);   opacity: .9; }
+  100% { transform: scale(2.4); opacity: 0;  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor::before { animation: none; }
+}

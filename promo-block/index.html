@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thumbnail Generator — Promo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Anton&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="stage" aria-label="Демо: вставьте ссылку и получите обложки">
+    <!-- Неоновые «лучи», связывающие аватар → строку → обложки -->
+    <svg class="beams" viewBox="0 0 1000 720" preserveAspectRatio="none" aria-hidden="true">
+      <g class="beam-lines" fill="none" stroke="#ff4d6d" stroke-opacity="0.6" stroke-width="2.5"></g>
+    </svg>
+
+    <div class="promo">
+      <!-- Огненная вспышка из-под кнопки (SVG feTurbulence, без видео) -->
+      <div class="flame" id="flame" aria-hidden="true">
+        <!-- Сюда монтируется Lottie-огонь, если есть assets/fire.json -->
+        <div class="flame__lottie" id="flameLottie"></div>
+        <!-- Запасной вариант на чистом SVG (если Lottie-файла нет) -->
+        <svg class="flame__svg" viewBox="0 0 400 340" preserveAspectRatio="xMidYMin meet">
+          <defs>
+            <!-- ОГОНЬ ЧЕРЕЗ ШУМ-МАСКУ:
+                 шум вытянут вертикально (высокая X-частота, низкая Y) → языки;
+                 порог по альфе режет его на отдельные «лизки» с просветами;
+                 градиент проявляется только там, где маска «горит». -->
+            <filter id="fireFilter" x="-60%" y="-60%" width="220%" height="220%"
+                    color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.05 0.014"
+                            numOctaves="3" seed="3" result="noise">
+                <animate attributeName="baseFrequency" dur="0.9s" repeatCount="indefinite"
+                         values="0.05 0.014; 0.062 0.02; 0.045 0.013; 0.05 0.014" />
+                <animate attributeName="seed" dur="1.6s" repeatCount="indefinite"
+                         values="3; 9; 3" />
+              </feTurbulence>
+              <!-- Порог: alpha' = 12*alpha − 5 → узкая полоса → языки с разрывами -->
+              <feColorMatrix in="noise" type="matrix"
+                             values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 12 -5"
+                             result="mask" />
+              <!-- Цвет (градиент) виден только сквозь маску пламени -->
+              <feComposite in="SourceGraphic" in2="mask" operator="in" result="cut" />
+              <!-- Лёгкое смягчение жёсткого порога -->
+              <feGaussianBlur in="cut" stdDeviation="1.1" />
+            </filter>
+            <!-- Горячее ядро у кнопки → оранж → красный → прозрачные кончики -->
+            <radialGradient id="fireGrad" cx="50%" cy="6%" r="96%">
+              <stop offset="0%"   stop-color="#fff2c0" />
+              <stop offset="15%"  stop-color="#ffc23c" />
+              <stop offset="38%"  stop-color="#ff6a26" />
+              <stop offset="64%"  stop-color="#ff2147" />
+              <stop offset="100%" stop-color="rgba(255,33,71,0)" />
+            </radialGradient>
+          </defs>
+          <g filter="url(#fireFilter)">
+            <rect x="40" y="0" width="320" height="340" fill="url(#fireGrad)" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Аватар автора -->
+      <div class="avatar-wrap">
+        <div class="avatar" id="avatar"></div>
+      </div>
+
+      <!-- Строка ввода ссылки + кнопка -->
+      <div class="urlbar" id="urlbar">
+        <span class="urlbar__thumb" id="urlThumb" aria-hidden="true"></span>
+        <span class="urlbar__text" id="urlText"></span>
+        <button class="cta" id="cta" type="button">
+          <span class="cta__label">Get thumbnails</span>
+          <span class="cta__glow" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <!-- Зона результатов (фикс. высота → нет скачков при смене формата) -->
+      <div class="results" id="results" aria-live="polite"></div>
+    </div>
+
+    <!-- Имитация курсора-руки -->
+    <div class="cursor" id="cursor" aria-hidden="true">
+      <svg viewBox="0 0 32 38" width="32" height="38">
+        <path
+          d="M9 3.2c0-1.5 1.2-2.7 2.7-2.7s2.7 1.2 2.7 2.7v9.1c0-1.2 1-2.2 2.2-2.2s2.2 1 2.2 2.2v1.1c0-1.1.9-2 2-2s2 .9 2 2v1.2c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v7.6c0 5.4-3.6 9.9-9.4 9.9-3 0-5.3-1-7-2.9L5 30.2c-2.6-2.9-3.6-4.4-3.6-6 0-1.6 1.3-2.8 2.9-2.8 1 0 1.9.4 2.6 1.1l1.9 1.9c.1.1.2.1.2-.1V3.2z"
+          fill="#fff" stroke="#111" stroke-width="1.1" stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+  </main>
+
+  <!-- Локально завендоренные GSAP и Lottie — работают офлайн -->
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/lottie.min.js"></script>
+  <!-- Встроенные данные Lottie-вспышки (работают и через file://) -->
+  <script src="assets/fire.js"></script>
+  <script src="data.js"></script>
+  <script src="render.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
